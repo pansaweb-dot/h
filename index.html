@@ -18,6 +18,7 @@ box-sizing:border-box;padding-bottom:env(safe-area-inset-bottom,0px)}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'Rubik',system-ui,-apple-system,'Segoe UI',sans-serif;font-size:16px;line-height:1.4;-webkit-tap-highlight-color:transparent}
 main{max-width:560px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top,0px)) 14px 130px}
+
 /* Tabs Bar */
 .tabs-bar { display: flex; background: var(--chip); border-radius: 12px; padding: 4px; margin-bottom: 16px; gap: 4px; }
 .tabs-bar button { flex: 1; background: transparent; border: none; padding: 10px; border-radius: 10px; font-size: 15px; font-weight: 600; color: var(--muted); cursor: pointer; transition: 0.2s; font-family: inherit; }
@@ -26,6 +27,8 @@ main{max-width:560px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top,0
 /* Header */
 header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
 h1{font-size:22px;font-weight:600;margin:0}
+.date-btn{position:relative;display:inline-flex;align-items:center;border-bottom:2px dashed var(--accent);cursor:pointer;margin-inline-start:4px}
+.date-btn input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0;margin:0}
 .sub{color:var(--muted);font-size:13px}
 .hb{display:flex;gap:6px}
 .btn{border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:14px;border-radius:10px;padding:7px 12px;cursor:pointer;font-family:inherit;}
@@ -99,7 +102,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 
   <!-- Header -->
   <header>
-    <div><h1 id="ttl"></h1><div class="sub" id="sync">טוען נתונים…</div></div>
+    <div>
+      <h1>
+        <span id="ttl"></span>
+        <span class="date-btn">
+          <span id="ttl-date"></span>
+          <input type="date" id="date-pick" aria-label="בחר תאריך">
+        </span>
+      </h1>
+      <div class="sub" id="sync">טוען נתונים…</div>
+    </div>
     <div class="hb"><button class="btn" id="upd">רענן 🔄</button></div>
   </header>
 
@@ -152,7 +164,25 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 var $=function(id){return document.getElementById(id)};
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function uid(){return Math.random().toString(36).slice(2,9)}
-function dstr(){var n=new Date();return n.getDate()+'.'+(n.getMonth()+1)}
+
+function todayISO(){
+  var n=new Date();
+  return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');
+}
+
+function dstr(){
+  var v = $('date-pick').value;
+  if(v){ var p = v.split('-'); return Number(p[2]) + '.' + Number(p[1]); }
+  var n = new Date();
+  return n.getDate() + '.' + (n.getMonth() + 1);
+}
+
+$('date-pick').value = todayISO();
+$('date-pick').onclick = function(){ if(this.showPicker) try{ this.showPicker(); }catch(e){} };
+$('date-pick').onchange = function(){
+  $('ttl-date').textContent = dstr();
+  updateUI();
+};
 
 var state={cats:[]}, initToken=0, pendingNode=null, pendingCats=null, saveTimeout=null;
 var urlParams = new URLSearchParams(window.location.search);
@@ -216,7 +246,8 @@ async function init(){
   $('bar-header-extras').style.display = currentView === 'bar' ? 'block' : 'none';
   $('bar-footer-extras').style.display = currentView === 'bar' ? 'block' : 'none';
   
-  $('ttl').textContent = cfg.title + ' ' + dstr();
+  $('ttl').textContent = cfg.title;
+  $('ttl-date').textContent = dstr();
   document.title = cfg.title;
 
   await flushSave();
