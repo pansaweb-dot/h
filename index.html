@@ -74,8 +74,8 @@ input:focus, select:focus{border-color:var(--accent)}
 h2{font-size:15px;font-weight:600;margin:22px 0 6px}
 pre{white-space:pre-wrap;word-break:break-word;margin:0;background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:14px;font:inherit;font-size:14px}
 .bar{position:fixed;left:0;right:0;bottom:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line);display:flex;gap:8px;justify-content:center; z-index:10;}
-.copy{flex:1;max-width:300px;border:0;border-radius:14px;padding:15px;background:var(--accent);color:var(--accent-ink);font-weight:600;cursor:pointer;font-family:inherit;font-size:17px;}
-.bar .btn{border-radius:14px;padding:0 14px}
+.copy{flex:1;max-width:220px;border:0;border-radius:14px;padding:15px 12px;background:var(--accent);color:var(--accent-ink);font-weight:600;cursor:pointer;font-family:inherit;font-size:16px;}
+.bar .btn{border-radius:14px;padding:0 14px;white-space:nowrap;font-weight:500}
 .toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(10px);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s; z-index:20;}
 .toast.on{opacity:1;transform:translateX(-50%)}
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -126,7 +126,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
       <input type="search" id="search-input" placeholder="חיפוש מהיר..." oninput="filterItems()">
     </div>
-    <button class="btn" id="close-all">סגור הכל ⏶</button>
+    <button class="btn" id="close-all">סגור הכל ▲</button>
   </div>
 
   <!-- Tips view -->
@@ -154,8 +154,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 </main>
 
 <div class="bar">
-  <button class="btn" id="wa">שלח 💬</button>
-  <button class="copy" id="copy">העתק לוואטסאפ 📋</button>
+  <button class="btn" id="save-btn">עדכון נתונים</button>
+  <button class="btn" id="wa">שלח</button>
+  <button class="copy" id="copy">העתק</button>
 </div>
 <div class="toast" id="toast" role="status"></div>
 
@@ -184,7 +185,7 @@ $('date-pick').onchange = function(){
   updateUI();
 };
 
-var state={cats:[]}, initToken=0, pendingNode=null, pendingCats=null, saveTimeout=null;
+var state={cats:[]}, initToken=0;
 var urlParams = new URLSearchParams(window.location.search);
 var currentView = ['bar','tips'].indexOf(urlParams.get('view')) >= 0 ? urlParams.get('view') : 'kitchen';
 
@@ -220,7 +221,6 @@ notesEl.oninput = function() {
 
 function switchView(view) {
   if (view === currentView) return;
-  flushSave();
   var newUrl = window.location.pathname + (view !== 'kitchen' ? '?view=' + view : '');
   window.history.pushState({path: newUrl}, '', newUrl);
   currentView = view;
@@ -241,6 +241,8 @@ async function init(){
   $('cats').hidden = isTips;
   $('close-all').hidden = isTips;
   $('upd').hidden = isTips;
+  $('save-btn').hidden = isTips;
+  $('save-btn').classList.remove('hot');
   
   // Show extras only on Bar view
   $('bar-header-extras').style.display = currentView === 'bar' ? 'block' : 'none';
@@ -250,7 +252,6 @@ async function init(){
   $('ttl-date').textContent = dstr();
   document.title = cfg.title;
 
-  await flushSave();
   if (isTips) {
     initToken++; // מבטל טעינה שמחכה של מטבח/בר
     $('sync').textContent = '';
@@ -275,16 +276,14 @@ async function init(){
 
     var cache = null;
     try { cache = JSON.parse(localStorage.getItem('cache_' + node) || 'null'); } catch(e) {}
-    var dirty = localStorage.getItem('dirty_' + node) === '1';
-    var remote = dirty ? null : await fetchFromFirebase(node);
+    var remote = await fetchFromFirebase(node);
     if (myToken !== initToken) return;
 
     applyValues(remote || cache);
     if (remote) { try { localStorage.setItem('cache_' + node, JSON.stringify(remote)); } catch(e) {} }
 
-    $('sync').textContent = dirty ? 'ממתין לשמירה…' : remote ? 'מסונכרן ✓' : cache ? 'אין רשת – מוצגים נתונים שמורים ⚠' : 'לא נמצאו נתונים ⚠';
+    $('sync').textContent = remote ? 'מסונכרן ✓' : cache ? 'אין רשת – מוצגים נתונים שמורים ⚠' : 'לא נמצאו נתונים ⚠';
     build();
-    if (dirty) { pendingNode = node; pendingCats = state.cats; flushSave(); }
     return;
   } catch (e) {
     if (myToken !== initToken) return;
@@ -302,24 +301,6 @@ function applyValues(items){
     });
   });
 }
-
-async function flushSave(){
-  clearTimeout(saveTimeout);
-  if(!pendingNode) return;
-  var node = pendingNode, cats = pendingCats;
-  pendingNode = pendingCats = null;
-  var here = function(){ return viewsConfig[currentView].fbNode === node; };
-  if(here()) $('sync').textContent = 'שומר…';
-  var ok = await saveToFirebase(cats, node);
-  if(ok && !pendingNode) localStorage.removeItem('dirty_' + node);
-  if(here() && !pendingNode) $('sync').textContent = ok ? 'מסונכרן ✓' : 'לא נשמר – ינסה שוב כשיהיה חיבור ⚠';
-}
-
-window.addEventListener('online', function(){
-  var node = viewsConfig[currentView].fbNode;
-  if(localStorage.getItem('dirty_' + node) === '1'){ pendingNode = node; pendingCats = state.cats; flushSave(); }
-});
-document.addEventListener('visibilitychange', function(){ if(document.hidden) flushSave(); });
 
 function qtxt(i){
   var isBar = currentView === 'bar';
@@ -461,22 +442,10 @@ function buildText(){
 
 var counts={};
 
-async function updateAndSync(){
-  state.cats.forEach(function(c){
-    var f=c.items.filter(filled).length,s=c.items.filter(function(i){return i.s}).length;
-    if(counts[c.id])counts[c.id].textContent=f+'/'+c.items.length+(s?' · ⚠ '+s:'');
-  });
-  $('pv').textContent=buildText();
-
-  var node = viewsConfig[currentView].fbNode;
-  pendingNode = node; pendingCats = state.cats;
-  try {
-    localStorage.setItem('cache_' + node, JSON.stringify(buildItemsMap(state.cats)));
-    localStorage.setItem('dirty_' + node, '1');
-  } catch(e) {}
-  clearTimeout(saveTimeout);
-  $('sync').textContent = 'ממתין לשמירה…';
-  saveTimeout = setTimeout(flushSave, 500);
+function updateAndSync(){
+  updateUI();
+  $('sync').textContent = 'יש שינויים שלא נשמרו';
+  $('save-btn').classList.add('hot');
 }
 
 function fmt(n){return n==null?'':String(n)}
@@ -696,6 +665,25 @@ function updateUI(){
 
 function toast(m){var t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(function(){t.classList.remove('on')},1800);}
 function fallbackCopy(txt){var ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.focus();ta.select();var ok=false;try{ok=document.execCommand('copy');}catch(e){}document.body.removeChild(ta);return ok;}
+
+$('save-btn').onclick = async function(){
+  if(currentView === 'tips') return;
+  var node = viewsConfig[currentView].fbNode;
+  var btn = $('save-btn');
+  btn.disabled = true;
+  $('sync').textContent = 'שומר נתונים…';
+  var ok = await saveToFirebase(state.cats, node);
+  btn.disabled = false;
+  if(ok){
+    try { localStorage.setItem('cache_' + node, JSON.stringify(buildItemsMap(state.cats))); } catch(e) {}
+    btn.classList.remove('hot');
+    $('sync').textContent = 'מסונכרן ✓';
+    toast('הנתונים עודכנו בהצלחה ✓');
+  } else {
+    $('sync').textContent = 'שגיאה בשמירה ⚠';
+    toast('השמירה נכשלה, בדוק חיבור לרשת');
+  }
+};
 
 $('copy').onclick=function(){
   var txt=buildText(),ok='הועתק. אפשר להדביק בוואטסאפ.',bad='ההעתקה נכשלה. סמן את הטקסט ידנית.';
