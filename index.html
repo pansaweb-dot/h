@@ -186,6 +186,7 @@ $('date-pick').onchange = function(){
 };
 
 var state={cats:[]}, initToken=0;
+var saveTimer=null, isSaving=false, hasUnsaved=false;
 var urlParams = new URLSearchParams(window.location.search);
 var currentView = ['bar','tips'].indexOf(urlParams.get('view')) >= 0 ? urlParams.get('view') : 'kitchen';
 
@@ -219,8 +220,57 @@ notesEl.oninput = function() {
   updateUI();
 };
 
-function switchView(view) {
+async function saveCurrentTab(isManual){
+  clearTimeout(saveTimer);
+  if (currentView === 'tips') return;
+  if (!isManual && !hasUnsaved) return;
+  if (isSaving) return;
+
+  var node = viewsConfig[currentView].fbNode;
+  var catsSnapshot = state.cats;
+  var btn = $('save-btn');
+
+  isSaving = true;
+  hasUnsaved = false;
+  if (isManual) btn.disabled = true;
+  $('sync').textContent = 'שומר נתונים…';
+
+  var ok = await saveToFirebase(catsSnapshot, node);
+
+  isSaving = false;
+  if (isManual) btn.disabled = false;
+
+  var stillHere = viewsConfig[currentView].fbNode === node;
+
+  if (ok) {
+    try { localStorage.setItem('cache_' + node, JSON.stringify(buildItemsMap(catsSnapshot))); } catch(e) {}
+    if (stillHere && !hasUnsaved) {
+      btn.classList.remove('hot');
+      $('sync').textContent = 'מסונכרן ✓';
+    }
+    if (isManual) toast('הנתונים עודכנו בהצלחה ✓');
+  } else {
+    if (stillHere) {
+      hasUnsaved = true;
+      btn.classList.add('hot');
+      $('sync').textContent = 'שגיאה בשמירה ⚠';
+    }
+    if (isManual) toast('השמירה נכשלה, בדוק חיבור לרשת');
+  }
+
+  // אם בוצעו שינויים נוספים בזמן שהשמירה רצה – נתזמן שמירה נוספת
+  if (stillHere && hasUnsaved) {
+    saveTimer = setTimeout(function(){ saveCurrentTab(false); }, 1500);
+  }
+}
+
+document.addEventListener('visibilitychange', function(){
+  if (document.hidden && hasUnsaved) saveCurrentTab(false);
+});
+
+async function switchView(view) {
   if (view === currentView) return;
+  if (hasUnsaved) await saveCurrentTab(false);
   var newUrl = window.location.pathname + (view !== 'kitchen' ? '?view=' + view : '');
   window.history.pushState({path: newUrl}, '', newUrl);
   currentView = view;
@@ -229,6 +279,8 @@ function switchView(view) {
 }
 
 async function init(){
+  clearTimeout(saveTimer);
+  hasUnsaved = false;
   var cfg = viewsConfig[currentView];
   
   $('tab-kitchen').classList.toggle('active', currentView === 'kitchen');
@@ -444,8 +496,11 @@ var counts={};
 
 function updateAndSync(){
   updateUI();
-  $('sync').textContent = 'יש שינויים שלא נשמרו';
+  hasUnsaved = true;
+  $('sync').textContent = 'ממתין לשמירה…';
   $('save-btn').classList.add('hot');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(function(){ saveCurrentTab(false); }, 1500);
 }
 
 function fmt(n){return n==null?'':String(n)}
@@ -666,24 +721,7 @@ function updateUI(){
 function toast(m){var t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(function(){t.classList.remove('on')},1800);}
 function fallbackCopy(txt){var ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.focus();ta.select();var ok=false;try{ok=document.execCommand('copy');}catch(e){}document.body.removeChild(ta);return ok;}
 
-$('save-btn').onclick = async function(){
-  if(currentView === 'tips') return;
-  var node = viewsConfig[currentView].fbNode;
-  var btn = $('save-btn');
-  btn.disabled = true;
-  $('sync').textContent = 'שומר נתונים…';
-  var ok = await saveToFirebase(state.cats, node);
-  btn.disabled = false;
-  if(ok){
-    try { localStorage.setItem('cache_' + node, JSON.stringify(buildItemsMap(state.cats))); } catch(e) {}
-    btn.classList.remove('hot');
-    $('sync').textContent = 'מסונכרן ✓';
-    toast('הנתונים עודכנו בהצלחה ✓');
-  } else {
-    $('sync').textContent = 'שגיאה בשמירה ⚠';
-    toast('השמירה נכשלה, בדוק חיבור לרשת');
-  }
-};
+$('save-btn').onclick = function(){ saveCurrentTab(true); };
 
 $('copy').onclick=function(){
   var txt=buildText(),ok='הועתק. אפשר להדביק בוואטסאפ.',bad='ההעתקה נכשלה. סמן את הטקסט ידנית.';
