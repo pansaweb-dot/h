@@ -45,9 +45,7 @@ button:disabled{opacity:.55}
 .todo-add{display:flex;gap:6px;margin-bottom:8px}
 .todo-add input{flex:1}
 .todo-item{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line)}
-.todo-item input[type="checkbox"]{width:20px;height:20px;accent-color:var(--accent);cursor:pointer;flex:none;margin:0}
 .todo-item .todo-txt{flex:1;word-break:break-word}
-.todo-item.done .todo-txt{text-decoration:line-through;color:var(--muted)}
 
 /* Search Box & Sticky Bar */
 .sticky-bar { position: sticky; top: calc(24px + env(safe-area-inset-top, 0px)); z-index: 5; display: flex; gap: 8px; margin-bottom: 16px; align-items: stretch; }
@@ -155,14 +153,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 
   <div id="cats"></div>
 
-  <!-- Bar Specific Extras (Special Notes Todo List) -->
+  <!-- Bar Specific Extras (Special Notes List) -->
   <div id="bar-footer-extras" style="display:none; margin-top: 14px; margin-bottom: 14px;">
     <div class="todo-card">
       <div class="todo-hdr">
-        <span class="todo-lbl">📝 הערות / משימות לסגירה</span>
+        <span class="todo-lbl">📝 הערות מיוחדות לסגירה</span>
       </div>
       <div class="todo-add">
-        <input type="text" id="bar-todo-input" placeholder="הוסף הערה או משימה..." dir="auto">
+        <input type="text" id="bar-todo-input" placeholder="הוסף הערה..." dir="auto">
         <button class="btn" id="bar-todo-add">+</button>
       </div>
       <div id="bar-todo-list"></div>
@@ -241,29 +239,20 @@ $('bar-manager').oninput = function() {
   updateUI();
 };
 
-/* ===== Bar Todos (Firebase node: 'barTodos') ===== */
+/* ===== Bar Notes List (Firebase node: 'barTodos') ===== */
 function renderBarTodos(){
   var box = $('bar-todo-list');
   box.innerHTML = '';
   barTodos.forEach(function(item){
-    var row = el('div', 'todo-item' + (item.done ? ' done' : ''));
-    var cb = document.createElement('input');
-    cb.type = 'checkbox';
-    cb.checked = !!item.done;
-    cb.onchange = function(){
-      item.done = cb.checked;
-      renderBarTodos();
-      syncBarTodos();
-    };
+    var row = el('div', 'todo-item');
     var txt = el('span', 'todo-txt', item.text);
     var del = el('button', 'sq', '✕');
-    del.setAttribute('aria-label', 'מחק משימה');
+    del.setAttribute('aria-label', 'מחק הערה');
     del.onclick = function(){
       barTodos = barTodos.filter(function(x){ return x.id !== item.id; });
       renderBarTodos();
       syncBarTodos();
     };
-    row.appendChild(cb);
     row.appendChild(txt);
     row.appendChild(del);
     box.appendChild(row);
@@ -275,7 +264,7 @@ function addBarTodo(){
   var inp = $('bar-todo-input');
   var txt = inp.value.trim();
   if (!txt) return;
-  barTodos.push({ id: uid(), text: txt, done: false });
+  barTodos.push({ id: uid(), text: txt });
   inp.value = '';
   renderBarTodos();
   syncBarTodos();
@@ -556,7 +545,7 @@ function buildText(){
     out.push('🍋 *פירות*');
     if(fruitsList.length) fruitsList.forEach(function(w){ out.push('• ' + w); }); else out.push('לא סומנו שינויים');
 
-    var activeTodos = barTodos.filter(function(t){ return !t.done && t.text.trim(); });
+    var activeTodos = barTodos.filter(function(t){ return t.text && t.text.trim(); });
     if (activeTodos.length) {
       out.push('');
       out.push('📝 *הערות מיוחדות:*');
