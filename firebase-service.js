@@ -46,3 +46,36 @@ async function saveToFirebase(cats, nodeName) {
     return false;
   }
 }
+
+async function fetchNode(nodeName) {
+  try {
+    var r = await fetch(FB_BASE_URL + nodeName + '.json', { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    var d = await r.json();
+    if (!d) return [];
+    return Array.isArray(d.items) ? d.items : [];
+  } catch (e) {
+    console.error('Firebase node read failed:', e);
+    return null;
+  }
+}
+
+async function saveNode(nodeName, data) {
+  try {
+    var r = await fetch(FB_BASE_URL + nodeName + '.json', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items: data, t: new Date().toISOString() })
+    });
+
+    if (!r.ok) {
+      var errText = await r.text();
+      console.error('Firebase Error Details:', errText);
+      throw new Error('HTTP ' + r.status);
+    }
+    return true;
+  } catch (e) {
+    console.error('Firebase node write failed:', e);
+    return false;
+  }
+}
