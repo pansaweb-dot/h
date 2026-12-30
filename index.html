@@ -11,8 +11,7 @@
 <title>מלאי</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600&display=swap">
 <style>
-:root{--bg:#eef1f4;--card:#fff;--ink:#16202a;--muted:#5f6b76;--line:#d9dfe5;--accent:#1fa855;--accent-ink:#fff;--chip:#e3e8ed;--warn:#c0392b;--warnbg:#fdecea;color-scheme:light;
-box-sizing:border-box;padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{--bg:#eef1f4;--card:#fff;--ink:#16202a;--muted:#5f6b76;--line:#d9dfe5;--accent:#1fa855;--accent-ink:#fff;--chip:#e3e8ed;--warn:#c0392b;--warnbg:#fdecea;color-scheme:light;box-sizing:border-box}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10161c;--card:#1a232b;--ink:#e8edf1;--muted:#93a0ab;--line:#2c3843;--accent:#2fc46b;--accent-ink:#06210f;--chip:#26313b;--warn:#ff8a7a;--warnbg:#3a2220;color-scheme:dark}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -35,9 +34,20 @@ h1{font-size:22px;font-weight:600;margin:0}
 button.btn.hot{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
 button:disabled{opacity:.55}
 
-/* Ext Inputs (Manager & Notes) */
-.ext-input { width:100%; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-family: inherit; font-size: 15px; background: var(--card); color: var(--ink); outline:none; transition: border-color 0.2s; resize: none; overflow: hidden; }
+/* Ext Inputs (Manager) */
+.ext-input { width:100%; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-family: inherit; font-size: 15px; background: var(--card); color: var(--ink); outline:none; transition: border-color 0.2s; }
 .ext-input:focus { border-color: var(--accent); }
+
+/* Bar Todos */
+.todo-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.todo-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.todo-lbl{font-size:14px;font-weight:500;color:var(--muted)}
+.todo-add{display:flex;gap:6px;margin-bottom:8px}
+.todo-add input{flex:1}
+.todo-item{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line)}
+.todo-item input[type="checkbox"]{width:20px;height:20px;accent-color:var(--accent);cursor:pointer;flex:none;margin:0}
+.todo-item .todo-txt{flex:1;word-break:break-word}
+.todo-item.done .todo-txt{text-decoration:line-through;color:var(--muted)}
 
 /* Search Box & Sticky Bar */
 .sticky-bar { position: sticky; top: calc(24px + env(safe-area-inset-top, 0px)); z-index: 5; display: flex; gap: 8px; margin-bottom: 16px; align-items: stretch; }
@@ -95,9 +105,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 <main>
   <!-- Tabs -->
   <div class="tabs-bar">
-    <button id="tab-kitchen" onclick="switchView('kitchen')">🍳 מטבח</button>
-    <button id="tab-bar" onclick="switchView('bar')">🍻 בר</button>
-    <button id="tab-tips" onclick="switchView('tips')">💰 טיפים</button>
+    <button id="tab-kitchen">🍳 מטבח</button>
+    <button id="tab-bar">🍻 בר</button>
+    <button id="tab-tips">💰 טיפים</button>
   </div>
 
   <!-- Header -->
@@ -124,7 +134,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   <div class="sticky-bar" id="search-box">
     <div class="search-box">
       <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
-      <input type="search" id="search-input" placeholder="חיפוש מהיר..." oninput="filterItems()">
+      <input type="search" id="search-input" placeholder="חיפוש מהיר...">
     </div>
     <button class="btn" id="close-all">סגור הכל ▲</button>
   </div>
@@ -145,9 +155,18 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 
   <div id="cats"></div>
 
-  <!-- Bar Specific Extras (Special Notes at the bottom) -->
+  <!-- Bar Specific Extras (Special Notes Todo List) -->
   <div id="bar-footer-extras" style="display:none; margin-top: 14px; margin-bottom: 14px;">
-    <textarea id="bar-special-notes" placeholder="📝 הערות מיוחדות לסגירה..." class="ext-input" rows="1" style="min-height: 44px;"></textarea>
+    <div class="todo-card">
+      <div class="todo-hdr">
+        <span class="todo-lbl">📝 הערות / משימות לסגירה</span>
+      </div>
+      <div class="todo-add">
+        <input type="text" id="bar-todo-input" placeholder="הוסף הערה או משימה..." dir="auto">
+        <button class="btn" id="bar-todo-add">+</button>
+      </div>
+      <div id="bar-todo-list"></div>
+    </div>
   </div>
 
   <h2>תצוגה מקדימה להודעה</h2><pre id="pv" dir="rtl"></pre>
@@ -165,6 +184,20 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 var $=function(id){return document.getElementById(id)};
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function uid(){return Math.random().toString(36).slice(2,9)}
+
+var FRUITS = new Set(['תפוזים', 'לימונים', 'מלפפונים', 'נענע', "ג'ינג'ר"]);
+function catFlags(name){
+  return {
+    isWine: /יין|יינות|רוזה|אדום|אדומים|לבן|לבנים/.test(name),
+    isDraft: /חביות|גז/.test(name),
+    isBottleOrSoft: /בקבוק|שתייה קלה/.test(name)
+  };
+}
+
+function getViewFromUrl(){
+  var v = new URLSearchParams(window.location.search).get('view');
+  return ['bar','tips'].indexOf(v) >= 0 ? v : 'kitchen';
+}
 
 function todayISO(){
   var n=new Date();
@@ -185,16 +218,21 @@ $('date-pick').onchange = function(){
   updateUI();
 };
 
-var state={cats:[]}, initToken=0;
+var state={cats:[]}, barTodos=[], initToken=0;
 var saveTimer=null, isSaving=false, hasUnsaved=false;
-var urlParams = new URLSearchParams(window.location.search);
-var currentView = ['bar','tips'].indexOf(urlParams.get('view')) >= 0 ? urlParams.get('view') : 'kitchen';
+var currentView = getViewFromUrl();
 
 var viewsConfig = {
   kitchen: { file: 'hs.json', title: 'מלאי מטבח', fbNode: 'inventory', icon: '🍳' },
   bar: { file: 'bar.json', title: 'מלאי בר', fbNode: 'inventoryBar', icon: '🍻' },
   tips: { title: 'חישוב טיפים', icon: '💰' }
 };
+
+// Event bindings
+$('tab-kitchen').onclick = function(){ switchView('kitchen'); };
+$('tab-bar').onclick = function(){ switchView('bar'); };
+$('tab-tips').onclick = function(){ switchView('tips'); };
+$('search-input').oninput = filterItems;
 
 // Ext Inputs Init
 $('bar-manager').value = localStorage.getItem('barManager') || '';
@@ -203,21 +241,56 @@ $('bar-manager').oninput = function() {
   updateUI();
 };
 
-// Special Notes Init with Auto-Resize
-var notesEl = $('bar-special-notes');
-notesEl.value = localStorage.getItem('barSpecialNotes') || '';
-setTimeout(function(){
-  if(notesEl.value) {
-    notesEl.style.height = 'auto';
-    notesEl.style.height = notesEl.scrollHeight + 'px';
-  }
-}, 0);
-
-notesEl.oninput = function() {
-  this.style.height = 'auto';
-  this.style.height = this.scrollHeight + 'px';
-  localStorage.setItem('barSpecialNotes', this.value);
+/* ===== Bar Todos (Firebase node: 'barTodos') ===== */
+function renderBarTodos(){
+  var box = $('bar-todo-list');
+  box.innerHTML = '';
+  barTodos.forEach(function(item){
+    var row = el('div', 'todo-item' + (item.done ? ' done' : ''));
+    var cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = !!item.done;
+    cb.onchange = function(){
+      item.done = cb.checked;
+      renderBarTodos();
+      syncBarTodos();
+    };
+    var txt = el('span', 'todo-txt', item.text);
+    var del = el('button', 'sq', '✕');
+    del.setAttribute('aria-label', 'מחק משימה');
+    del.onclick = function(){
+      barTodos = barTodos.filter(function(x){ return x.id !== item.id; });
+      renderBarTodos();
+      syncBarTodos();
+    };
+    row.appendChild(cb);
+    row.appendChild(txt);
+    row.appendChild(del);
+    box.appendChild(row);
+  });
   updateUI();
+}
+
+function addBarTodo(){
+  var inp = $('bar-todo-input');
+  var txt = inp.value.trim();
+  if (!txt) return;
+  barTodos.push({ id: uid(), text: txt, done: false });
+  inp.value = '';
+  renderBarTodos();
+  syncBarTodos();
+}
+
+function syncBarTodos(){
+  try { localStorage.setItem('cache_barTodos', JSON.stringify(barTodos)); } catch(e) {}
+  if (typeof saveNode === 'function') {
+    saveNode('barTodos', barTodos);
+  }
+}
+
+$('bar-todo-add').onclick = addBarTodo;
+$('bar-todo-input').onkeydown = function(e){
+  if (e.key === 'Enter') { e.preventDefault(); addBarTodo(); }
 };
 
 async function saveCurrentTab(isManual){
@@ -236,6 +309,9 @@ async function saveCurrentTab(isManual){
   $('sync').textContent = 'שומר נתונים…';
 
   var ok = await saveToFirebase(catsSnapshot, node);
+  if (currentView === 'bar' && typeof saveNode === 'function') {
+    await saveNode('barTodos', barTodos);
+  }
 
   isSaving = false;
   if (isManual) btn.disabled = false;
@@ -258,7 +334,6 @@ async function saveCurrentTab(isManual){
     if (isManual) toast('השמירה נכשלה, בדוק חיבור לרשת');
   }
 
-  // אם בוצעו שינויים נוספים בזמן שהשמירה רצה – נתזמן שמירה נוספת
   if (stillHere && hasUnsaved) {
     saveTimer = setTimeout(function(){ saveCurrentTab(false); }, 1500);
   }
@@ -268,13 +343,29 @@ document.addEventListener('visibilitychange', function(){
   if (document.hidden && hasUnsaved) saveCurrentTab(false);
 });
 
+window.addEventListener('beforeunload', function(e){
+  if (hasUnsaved) {
+    e.preventDefault();
+    e.returnValue = '';
+  }
+});
+
+window.addEventListener('popstate', async function(){
+  var next = getViewFromUrl();
+  if (next === currentView) return;
+  if (hasUnsaved) await saveCurrentTab(false);
+  currentView = next;
+  $('search-input').value = '';
+  init();
+});
+
 async function switchView(view) {
   if (view === currentView) return;
   if (hasUnsaved) await saveCurrentTab(false);
   var newUrl = window.location.pathname + (view !== 'kitchen' ? '?view=' + view : '');
   window.history.pushState({path: newUrl}, '', newUrl);
   currentView = view;
-  $('search-input').value = ''; 
+  $('search-input').value = '';
   init();
 }
 
@@ -296,7 +387,6 @@ async function init(){
   $('save-btn').hidden = isTips;
   $('save-btn').classList.remove('hot');
   
-  // Show extras only on Bar view
   $('bar-header-extras').style.display = currentView === 'bar' ? 'block' : 'none';
   $('bar-footer-extras').style.display = currentView === 'bar' ? 'block' : 'none';
   
@@ -305,7 +395,7 @@ async function init(){
   document.title = cfg.title;
 
   if (isTips) {
-    initToken++; // מבטל טעינה שמחכה של מטבח/בר
+    initToken++;
     $('sync').textContent = '';
     renderTips();
     return;
@@ -333,6 +423,17 @@ async function init(){
 
     applyValues(remote || cache);
     if (remote) { try { localStorage.setItem('cache_' + node, JSON.stringify(remote)); } catch(e) {} }
+
+    if (currentView === 'bar') {
+      var cachedTodos = null;
+      try { cachedTodos = JSON.parse(localStorage.getItem('cache_barTodos') || 'null'); } catch(e) {}
+      var remoteTodos = (typeof fetchNode === 'function') ? await fetchNode('barTodos') : null;
+      if (myToken !== initToken) return;
+      var loadedTodos = Array.isArray(remoteTodos) ? remoteTodos : (Array.isArray(cachedTodos) ? cachedTodos : []);
+      barTodos = loadedTodos;
+      if (remoteTodos) { try { localStorage.setItem('cache_barTodos', JSON.stringify(remoteTodos)); } catch(e) {} }
+      renderBarTodos();
+    }
 
     $('sync').textContent = remote ? 'מסונכרן ✓' : cache ? 'אין רשת – מוצגים נתונים שמורים ⚠' : 'לא נמצאו נתונים ⚠';
     build();
@@ -375,75 +476,60 @@ function buildText(){
 
   if (isBar) {
     var mgr = $('bar-manager').value.trim();
-    var specNotes = $('bar-special-notes').value.trim();
     
     out.push(cfg.icon + ' ' + cfg.title + ' סגירה (' + dstr() + ')');
     if(mgr) out.push('👤 אחראי סגירה: ' + mgr);
     out.push('');
 
     var openWines = [], missingWines = [];
-    var draftsAndGas = [], bottlesAndSoft = [], generalMissing = [], fruitsList = [];
+    var draftsAndGas = [], generalMissing = [], fruitsList = [];
     
     state.cats.forEach(function(c){
-      var isWine = c.n.includes('יין') || c.n.includes('יינות') || c.n.includes('רוזה') || c.n.includes('אדום') || c.n.includes('אדומים') || c.n.includes('לבן') || c.n.includes('לבנים');
-      var isDraft = c.n.includes('חביות') || c.n.includes('גז');
-      var isBottleOrSoft = c.n.includes('בקבוק') || c.n.includes('שתייה קלה');
+      var cf = catFlags(c.n);
 
       c.items.forEach(function(i){
-        // בבר מכניסים לסיכום רק אם יש סימון כלשהו, או (בחביות) אם יש כמות
-        var isMarked = i.f || i.s || i.o || i.y || i.t.trim() !== '' || (isDraft && i.q != null);
+        var isMarked = i.f || i.s || i.o || i.y || i.t.trim() !== '' || (cf.isDraft && i.q != null);
         if (!isMarked) return;
 
-        // בניית מחרוזת הסטטוסים עם פלוסים
         var flags = [];
-        if (i.y && !isDraft) flags.push('יש');
+        if (i.y && !cf.isDraft) flags.push('יש');
         if (i.f) flags.push('אין');
         if (i.o) {
-          if (isDraft) flags.push('מחובר');
-          else if (isBottleOrSoft) flags.push('מה שבמגירה');
+          if (cf.isDraft) flags.push('מחובר');
+          else if (cf.isBottleOrSoft) flags.push('מה שבמגירה');
           else flags.push('פתוח');
         }
         
         var statusStr = flags.join(' + ');
 
-        // צירוף כמות לחביות
-        if (isDraft && i.q != null) {
+        if (cf.isDraft && i.q != null) {
           if (statusStr) statusStr += ' + ' + i.q;
           else statusStr = i.q.toString();
         }
         
         var detail = '';
-        if (statusStr && i.t) {
-            detail = ' - ' + statusStr + ' - ' + i.t;
-        } else if (statusStr) {
-            detail = ' - ' + statusStr;
-        } else if (i.t) {
-            detail = ' - ' + i.t;
-        }
+        if (statusStr && i.t) detail = ' - ' + statusStr + ' - ' + i.t;
+        else if (statusStr) detail = ' - ' + statusStr;
+        else if (i.t) detail = ' - ' + i.t;
 
-        var isSpecificFruit = i.n === 'תפוזים' || i.n === 'לימונים' || i.n === 'מלפפונים' || i.n === 'נענע' || i.n === "ג'ינג'ר";
+        var isSpecificFruit = FRUITS.has(i.n);
 
-        if (isWine) {
+        if (cf.isWine) {
           if (i.o) openWines.push(i.n + detail);
-          // אם סומן אין/אזהרה, או שיש הערה אבל ללא "יש" וללא "פתוח"
           if (i.f || i.s || (!i.y && !i.o && i.t.trim() !== '')) {
             missingWines.push(i.n + detail);
           }
-        } else if (isDraft) {
+        } else if (cf.isDraft) {
           draftsAndGas.push(i.n + detail);
         } else if (isSpecificFruit) {
-          // פירות נכנסים אלא אם סומנו רק ב"יש" (וללא הערות)
           if (i.f || i.s || i.o || (!i.y && i.t.trim() !== '')) {
             fruitsList.push(i.n + detail);
           }
-        } else if (isBottleOrSoft) {
-          // בירות ושתייה קלה הולכים לחוסרים כללי רק אם נבחר "אין", אזהרה ⚠, "מה שבמגירה", או הערה ללא "יש"
+        } else if (cf.isBottleOrSoft) {
           if (i.f || i.s || i.o || (!i.y && i.t.trim() !== '')) {
             generalMissing.push(i.n + detail);
           }
         } else {
-          // שאר הדברים (אלכוהול רגיל, מונין וכו')
-          // נכנסים ל"חוסרים כללי" רק אם יש אין/אזהרה, או הערה (ללא 'יש'). מתעלמים נטו מ'פתוח'.
           if (i.f || i.s || (!i.y && !i.o && i.t.trim() !== '')) {
             generalMissing.push(i.n + detail);
           }
@@ -470,14 +556,14 @@ function buildText(){
     out.push('🍋 *פירות*');
     if(fruitsList.length) fruitsList.forEach(function(w){ out.push('• ' + w); }); else out.push('לא סומנו שינויים');
 
-    if (specNotes) {
+    var activeTodos = barTodos.filter(function(t){ return !t.done && t.text.trim(); });
+    if (activeTodos.length) {
       out.push('');
       out.push('📝 *הערות מיוחדות:*');
-      out.push(specNotes);
+      activeTodos.forEach(function(t){ out.push('• ' + t.text.trim()); });
     }
 
   } else {
-    // פורמט מטבח רגיל
     out = [cfg.icon + ' ' + cfg.title + ' - מסודר לפי קטגוריות (' + dstr() + ')'];
     var short=[];
     state.cats.forEach(function(c){
@@ -521,7 +607,12 @@ function filterItems() {
     var catEl = $('cat-' + c.id);
     if(catEl) {
       catEl.style.display = (term === '' || catVisible) ? '' : 'none';
-      if(term !== '' && catVisible) catEl.open = true;
+      if(term === '') {
+        c.open = false;
+        catEl.open = false;
+      } else if(catVisible) {
+        catEl.open = true;
+      }
     }
   });
 }
@@ -531,9 +622,7 @@ function build(){
   var isBar = currentView === 'bar';
   
   state.cats.forEach(function(c){
-    var isWine = c.n.includes('יין') || c.n.includes('יינות') || c.n.includes('רוזה') || c.n.includes('אדום') || c.n.includes('אדומים') || c.n.includes('לבן') || c.n.includes('לבנים');
-    var isDraft = c.n.includes('חביות') || c.n.includes('גז');
-    var isBottleOrSoft = c.n.includes('בקבוק') || c.n.includes('שתייה קלה');
+    var cf = catFlags(c.n);
     
     var d=document.createElement('details');
     d.id = 'cat-' + c.id;
@@ -544,7 +633,7 @@ function build(){
     var cnt=el('span','cnt');sm.appendChild(cnt);counts[c.id]=cnt;d.appendChild(sm);
     
     c.items.forEach(function(it){
-      var isSpecificFruit = it.n === 'תפוזים' || it.n === 'לימונים' || it.n === 'מלפפונים' || it.n === 'נענע';
+      var isSpecificFruit = FRUITS.has(it.n);
       var r=el('div','it'),top=el('div','top');
       r.id = 'item-' + it.id;
       top.appendChild(el('span','nm',it.n));
@@ -553,13 +642,13 @@ function build(){
       top.appendChild(en);
       
       var yesBtn=el('button','sq yes','יש');
-      if(isBar && isDraft) yesBtn.style.display = 'none'; // מחיקת כפתור "יש" לחביות וגז בבר
+      if(isBar && cf.isDraft) yesBtn.style.display = 'none';
       top.appendChild(yesBtn);
       
       var opLabel = '+1 פתוח';
       if (isBar) {
-        if (isDraft) opLabel = 'מחובר';
-        else if (isBottleOrSoft) opLabel = 'מה שבמגירה';
+        if (cf.isDraft) opLabel = 'מחובר';
+        else if (cf.isBottleOrSoft) opLabel = 'מה שבמגירה';
         else opLabel = 'פתוח';
       }
       var op = el('button','sq open', opLabel);
@@ -567,8 +656,7 @@ function build(){
 
       var flag=el('button','sq flag','⚠');
       flag.setAttribute('aria-label','חסר');
-      // הסתרת ה-⚠ בבר עבור יין מכל הסוגים, חביות ופירות ספציפיים
-      if (isBar && (isWine || isDraft || isSpecificFruit)) {
+      if (isBar && (cf.isWine || cf.isDraft || isSpecificFruit)) {
         flag.style.display = 'none';
       }
       top.appendChild(flag);
@@ -576,11 +664,9 @@ function build(){
       r.appendChild(top);
       
       var l2=el('div','l2');
-      
       var q, unitSel, mi, pl;
       
-      // השארת שדות כמות עבור המטבח *וגם* עבור החביות בבר
-      if (!isBar || isDraft) {
+      if (!isBar || cf.isDraft) {
         mi=el('button','sq pm','−');
         pl=el('button','sq pm','+');
         mi.setAttribute('aria-label','הפחת'); pl.setAttribute('aria-label','הוסף');
@@ -590,7 +676,7 @@ function build(){
         
         unitSel=document.createElement('select');
         unitSel.className='unit-select';
-        if (isBar && isDraft) unitSel.style.display = 'none'; // מחיקת בחירת יחידות לחביות בבר
+        if (isBar && cf.isDraft) unitSel.style.display = 'none';
         
         var opt1=document.createElement('option'); opt1.value='יח'; opt1.textContent='יחידות';
         var opt2=document.createElement('option'); opt2.value='שקיות'; opt2.textContent='שקיות';
@@ -619,7 +705,7 @@ function build(){
       }
 
       function syncUI(){
-        if (!isBar || isDraft) {
+        if (!isBar || cf.isDraft) {
           q.value=fmt(it.q);
           if(unitSel) unitSel.value=it.u || 'יח';
         }
@@ -630,7 +716,7 @@ function build(){
         yesBtn.setAttribute('aria-pressed',!!it.y);
       }
       
-      if (!isBar || isDraft) {
+      if (!isBar || cf.isDraft) {
         pl.onclick=function(){clearFlags(); it.q=r2((it.q||0)+1); syncUI(); updateAndSync();};
         mi.onclick=function(){clearFlags(); it.q=Math.max(0,r2((it.q||0)-1)); syncUI(); updateAndSync();};
         
@@ -653,7 +739,6 @@ function build(){
       
       op.onclick=function(){
         it.o=!it.o;
-        // במטבח איפוס סטטוס, בבר מאפשר שילובים (מחובר + אין + 2 כמות וכו')
         if(it.o && !isBar) { 
            it.f=false; it.y=false; 
            en.setAttribute('aria-pressed','false'); 
@@ -671,11 +756,11 @@ function build(){
       en.onclick=function(){
         it.f=!it.f;
         if(it.f){ 
-          if(!isBar || isDraft) {
-             it.q=null; // איפוס כמות כשלוחצים אין
+          if(!isBar || cf.isDraft) {
+             it.q=null;
           }
           if(!isBar) {
-             it.t=''; note.value=''; 
+             it.o=false; it.t=''; note.value=''; 
              op.setAttribute('aria-pressed','false');
           }
           it.y=false; yesBtn.setAttribute('aria-pressed','false'); 
@@ -729,7 +814,10 @@ $('copy').onclick=function(){
   else toast(fallbackCopy(txt)?ok:bad);
 };
 $('wa').onclick=function(){window.open('https://wa.me/?text='+encodeURIComponent(buildText()),'_blank');};
-$('upd').onclick = function(){ init(); };
+$('upd').onclick = async function(){
+  if (hasUnsaved) await saveCurrentTab(false);
+  init();
+};
 $('close-all').onclick = function() {
   state.cats.forEach(function(c) {
     c.open = false;
@@ -769,11 +857,18 @@ function buildTipsText(){
 
 function tipsRefresh(){
   var c = tipsCalc();
+  var distributed = 0;
   tipsData.workers.forEach(function(w){
+    var share = Math.round(c.rate * num(w.hours) * 100) / 100;
+    distributed += share;
     var a = $('wa-' + w.id);
-    if (a) a.textContent = money(c.rate * num(w.hours));
+    if (a) a.textContent = money(share);
   });
-  $('tips-sum').textContent = 'שעות כולל: ' + money(c.hours) + ' · שעתי: ' + money(c.rate);
+  distributed = Math.round(distributed * 100) / 100;
+  var diff = Math.round((c.total - distributed) * 100) / 100;
+  var sumTxt = 'שעות כולל: ' + money(c.hours) + ' · שעתי: ' + money(c.rate);
+  if (c.total > 0 && diff !== 0) sumTxt += ' · חולק: ' + money(distributed) + ' (הפרש: ' + money(diff) + ')';
+  $('tips-sum').textContent = sumTxt;
   $('pv').textContent = buildTipsText();
 }
 
